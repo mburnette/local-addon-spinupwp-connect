@@ -763,3 +763,39 @@ test('a selective pull never moves files out of a folder linked in from outside 
 	assert.ok(fs.existsSync(path.join(devTheme, 'new.php')), 'the linked folder keeps its file');
 	assert.ok(!fs.existsSync(path.join(site.paths.webRoot, 'wp-content', 'stale.php')));
 });
+
+// ---------------------------------------------------------------- Windows paths (reported by Mario Scorpio, 2026-12)
+
+/** Runs fn with process.platform reading 'win32', restoring it afterwards. */
+async function asWindows(fn) {
+	const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+	Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+	try {
+		return await fn();
+	} finally {
+		Object.defineProperty(process, 'platform', platform);
+	}
+}
+
+test('on Windows, paths for Local\'s Cygwin rsync and ssh use /cygdrive/<drive>, as Local Connect does', async () => {
+	const modulePath = require.resolve('../lib/main/transport');
+	const windows = await asWindows(() => {
+		delete require.cache[modulePath];
+		return require('../lib/main/transport').toPosixPath;
+	});
+	delete require.cache[modulePath];
+	assert.equal(windows('C:\\Users\\Jo Doe\\AppData\\Roaming\\Local\\ssh\\id_rsa'), '/cygdrive/c/Users/Jo Doe/AppData/Roaming/Local/ssh/id_rsa');
+	assert.equal(windows('D:\\Local Sites\\shop\\app\\public\\'), '/cygdrive/d/Local Sites/shop/app/public');
+	assert.equal(windows('\\\\server\\share\\site'), '//server/share/site', 'network paths keep their two leading slashes');
+});
+
+test('on Windows, a database pull hands Local\'s WP-CLI the dump path unquoted and with forward slashes', async () => {
+	const { service, localWp } = makeService({ link: ACCOUNT_LINK, api: null, transport: fakeTransport({ respond: (c) => (/db export/.test(c) ? 'table_prefix=wp_\nhome=https://shop.example.com\n' : '') }) });
+	// Backslashes are ordinary file-name characters here, so a Windows-looking name still works on disk.
+	const localDump = path.join(tmp(), 'C:\\Users\\Jo Doe\\AppData\\Local\\Temp\\pull.sql');
+	service._tempName = () => ({ token: 'abc', local: localDump });
+	await asWindows(() => service.pull('site1', { files: false, backupLocal: false }));
+	const imported = localWp.find((c) => c.startsWith('db import '));
+	assert.equal(imported, `db import ${localDump.replace(/\\/g, '/')}`);
+	assert.doesNotMatch(imported, /["\\]/);
+});

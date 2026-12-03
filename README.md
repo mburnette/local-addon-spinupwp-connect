@@ -158,7 +158,7 @@ On 2026-11-07, against a new SpinupWP server on DigitalOcean (Ubuntu 26.04, MySQ
 - **Password logins:** built the same way as in the other ConnectLocal add-ons, but not yet tried against a SpinupWP site user.
 - **No pre-push backup:** the API can't start one; rely on SpinupWP's scheduled backups, if on, and the database copy the add-on keeps.
 - **Multisite:** the domain columns in `wp_blogs` and `wp_site` are not rewritten.
-- **Windows:** password logins aren't supported (attach Local's key to the site user), and nothing has been tested on Windows.
+- **Windows:** password logins aren't supported (attach Local's key to the site user). A full pull has been run on Windows 11 with ConnectLocal for Pressable after the Windows path fixes; pushes haven't been tried on Windows.
 
 ## Development
 

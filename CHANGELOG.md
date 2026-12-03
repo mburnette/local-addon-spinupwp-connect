@@ -5,6 +5,10 @@ turns that section into the new version's entry and uses it as the GitHub releas
 
 ## Unreleased
 
+- Windows: logging in with Local's SSH key failed, and pulls stopped while importing the database. Paths now take
+  the form Local's bundled ssh, rsync and MySQL client expect. A Windows 11 user found and fixed both in ConnectLocal
+  for Pressable and confirmed a full pull with them.
+
 ## 1.1.0 - 2026-11-07
 
 - First release.
